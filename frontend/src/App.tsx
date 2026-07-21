@@ -13,7 +13,7 @@ export function App({ content }: AppProps) {
       <Hero recipient={content.recipient} {...content.hero} />
       <main id="letter">
         <IntentStatement {...content.intent} />
-        <ReasonList reasons={content.reasons} />
+        <ReasonList {...content.reasonSection} reasons={content.reasons} />
         <Invitation {...content.invitation} />
       </main>
       <Closing {...content.closing} />

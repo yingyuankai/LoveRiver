@@ -25,4 +25,19 @@ describe('App', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: '继续阅读' })).toHaveAttribute('href', '#letter')
   })
+
+  it('renders reason section headings from its content configuration', () => {
+    const content = {
+      ...confession,
+      reasonSection: {
+        eyebrow: '用配置替换的理由眉题',
+        title: '用配置替换的理由标题',
+      },
+    }
+
+    render(<App content={content} />)
+
+    expect(screen.getByText(content.reasonSection.eyebrow)).toBeVisible()
+    expect(screen.getByRole('heading', { name: content.reasonSection.title })).toBeVisible()
+  })
 })

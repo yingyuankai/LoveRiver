@@ -13,6 +13,7 @@ export type ConfessionContent = Readonly<{
   recipient: string
   hero: Readonly<{ eyebrow: string; title: string; opening: string }>
   intent: Readonly<{ eyebrow: string; title: string; body: string }>
+  reasonSection: Readonly<{ eyebrow: string; title: string }>
   reasons: readonly [Reason, Reason, Reason]
   invitation: Readonly<{ eyebrow: string; title: string; body: string }>
   closing: Readonly<{ responseHint: string; signature: string }>
@@ -33,6 +34,8 @@ export function validateConfession(content: ConfessionDraft): string[] {
     ['intent.eyebrow', content.intent.eyebrow],
     ['intent.title', content.intent.title],
     ['intent.body', content.intent.body],
+    ['reasonSection.eyebrow', content.reasonSection.eyebrow],
+    ['reasonSection.title', content.reasonSection.title],
     ['invitation.eyebrow', content.invitation.eyebrow],
     ['invitation.title', content.invitation.title],
     ['invitation.body', content.invitation.body],
@@ -78,6 +81,10 @@ export const confession = {
     eyebrow: '关于这份喜欢',
     title: '我想认真地靠近一点',
     body: '这不是一份要求你立即回应的期待。它只是一次清楚、坦诚的表达，也把选择和节奏完整地留给你。',
+  },
+  reasonSection: {
+    eyebrow: '真实、简单，也不预设以后',
+    title: '我想说的三件小事',
   },
   reasons: [
     {

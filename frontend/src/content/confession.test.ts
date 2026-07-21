@@ -11,6 +11,13 @@ describe('confession content', () => {
     expect(confession.reasons).toHaveLength(3)
   })
 
+  it('keeps the reason section copy in the content configuration', () => {
+    expect(confession.reasonSection).toEqual({
+      eyebrow: '真实、简单，也不预设以后',
+      title: '我想说的三件小事',
+    })
+  })
+
   it('reports empty fields and the wrong reason count', () => {
     const invalid: ConfessionDraft = {
       ...confession,
