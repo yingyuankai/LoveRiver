@@ -1,0 +1,4 @@
+interface:
+  display_name: "中文脱单行动教练"
+  short_description: "用真实行动、诚实沟通、隐私保护和持续复盘建立健康亲密关系"
+  default_prompt: "Use $dating-action-coach 帮我制定一个尊重边界、能实际执行的中文脱单行动计划。"
