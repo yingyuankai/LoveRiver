@@ -10,7 +10,7 @@ if (errors.length > 0) {
   throw new Error(`Invalid confession content: ${errors.join('; ')}`)
 }
 
-applyMetadata(confession.meta)
+applyMetadata(confession.shell)
 
 const root = document.getElementById('root')
 if (!root) {

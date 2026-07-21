@@ -6,7 +6,7 @@
 
 **Architecture:** Keep the Skill and frontend as independent repository units. The frontend is a static Vite + React + TypeScript application whose only content source is a typed `confession.ts` file; presentational components receive immutable props and perform no networking or persistence. GitHub Actions gates Pages deployment on Skill tests, frontend type checking, component tests, and a production build.
 
-**Tech Stack:** Python 3 standard-library `unittest`; Node.js 22; npm; Vite 7; React 19; TypeScript 5; Vitest 3; React Testing Library; GitHub Pages Actions.
+**Tech Stack:** Python 3 standard-library `unittest`; Node.js >=22.12.0; npm; Vite 7; React 19; TypeScript 5; Vitest 3; React Testing Library; GitHub Pages Actions.
 
 ## Global Constraints
 
@@ -29,27 +29,31 @@
 README.md                                # repository, Skill, customization, and deployment guide
 skills/dating-action-coach/**            # existing Skill, moved without content changes
 frontend/README.md                       # frontend commands and customization guide
-frontend/index.html                      # root mount, metadata fallback, noscript message
+frontend/index.html                      # root mount and non-visible shell placeholders
 frontend/package.json                    # frontend dependencies and scripts
-frontend/package-lock.json               # reproducible dependency resolution
+frontend/package-lock.json               # reproducible dependency resolution via registry.npmjs.org
 frontend/tsconfig.json                    # strict TypeScript settings
-frontend/vite.config.ts                  # React, Vitest, and /LoveRiver/ base
+frontend/vite.config.ts                  # React, escaped shell transform, Vitest, and /LoveRiver/ base
 frontend/tests/setup.ts                  # jest-dom test setup
-frontend/tests/vite-config.test.ts        # Pages base-path assertion
+frontend/tests/vite-config.test.ts        # Pages base path and escaped shell transform assertions
 frontend/src/content/confession.ts        # typed copy and validation
 frontend/src/content/confession.test.ts   # content completeness tests
 frontend/src/lib/applyMetadata.ts         # document metadata adapter
 frontend/src/lib/applyMetadata.test.ts    # metadata adapter tests
+frontend/src/lib/confessionShellHtml.ts   # escaped build-time shell injection
 frontend/src/components/Hero.tsx          # opening and page-scroll link
 frontend/src/components/IntentStatement.tsx
 frontend/src/components/ReasonList.tsx
 frontend/src/components/Invitation.tsx
 frontend/src/components/Closing.tsx
 frontend/src/App.tsx                      # semantic composition only
-frontend/src/App.test.tsx                 # content, semantics, and read-only tests
+frontend/src/App.test.tsx                 # complete ordered content, semantics, and read-only tests
 frontend/src/main.tsx                     # metadata application and React mount
 frontend/src/styles/global.css            # visual system and responsive behavior
+frontend/src/styles/global.test.ts        # WCAG AA token contrast regression test
 ```
+
+The document-shell contract is also single-source: `ConfessionContent['shell']` owns `title`, `description`, and `noscript`; `hero.continueLabel` owns the scroll-link label. `index.html` contains only empty/comment placeholders. `confessionShellHtml(confession.shell)` is a Vite `transformIndexHtml` plugin that escapes `&`, `<`, `>`, `"`, and `'` before injection and fails when a placeholder is absent. `tests/vite-config.test.ts` exercises the actual configured plugin with hostile fixture characters. The App acceptance test checks intent and invitation headings/bodies and their order relative to reasons and closing content. `src/styles/global.test.ts` reads `global.css` and calculates WCAG contrast ratios for normal-text tokens.
 
 ### Task 1: Move the Skill Without Behavioral Changes
 
@@ -131,13 +135,15 @@ git commit -m "refactor: organize Codex skills under skills directory"
 - Create: `frontend/tsconfig.json`
 - Create: `frontend/vite.config.ts`
 - Create: `frontend/tests/setup.ts`
+- Create: `frontend/tests/vite-config.test.ts`
 - Create: `frontend/index.html`
 - Create: `frontend/src/content/confession.test.ts`
 - Create: `frontend/src/content/confession.ts`
+- Create: `frontend/src/lib/confessionShellHtml.ts`
 
 **Interfaces:**
 - Consumes: no frontend code; this task establishes the package boundary.
-- Produces: `ConfessionContent`, `ConfessionDraft`, `Reason`, `validateConfession(content): string[]`, and `confession` for all later tasks.
+- Produces: `ConfessionContent`, `ConfessionDraft`, `Reason`, `validateConfession(content): string[]`, `confession`, and the escaping `confessionShellHtml(shell)` Vite plugin for all later tasks. The `shell` fields and `hero.continueLabel` are validated as non-empty.
 
 - [ ] **Step 1: Create the package and tool configuration**
 
@@ -173,7 +179,7 @@ Create `frontend/package.json`:
     "vitest": "3.2.4"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.12.0"
   }
 }
 ```
@@ -209,10 +215,12 @@ Create `frontend/vite.config.ts`:
 ```ts
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
+import { confession } from './src/content/confession'
+import { confessionShellHtml } from './src/lib/confessionShellHtml'
 
 export default defineConfig({
   base: '/LoveRiver/',
-  plugins: [react()],
+  plugins: [react(), confessionShellHtml(confession.shell)],
   test: {
     environment: 'jsdom',
     setupFiles: './tests/setup.ts',
@@ -235,19 +243,19 @@ Create `frontend/index.html`:
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="一封安静、真诚的信。" />
+    <meta name="description" content="" /><!-- confession-shell:description -->
     <meta name="theme-color" content="#182238" />
-    <title>想把喜欢，安静地说给你听</title>
+    <title><!-- confession-shell:title --></title>
   </head>
   <body>
     <div id="root"></div>
-    <noscript>请启用 JavaScript 阅读这封信；页面不会收集或发送你的任何信息。</noscript>
+    <noscript><!-- confession-shell:noscript --></noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
 ```
 
-Run `cd frontend && npm install` to create `package-lock.json` from the exact versions above.
+Run `cd frontend && npm install --registry=https://registry.npmjs.org/` to create `package-lock.json` from the exact versions above. Confirm every npm tarball `resolved` URL uses `https://registry.npmjs.org/`.
 
 - [ ] **Step 2: Write failing content-validation tests**
 
@@ -316,9 +324,9 @@ export type Reason = Readonly<{
 }>
 
 export type ConfessionContent = Readonly<{
-  meta: Readonly<{ title: string; description: string }>
+  shell: Readonly<{ title: string; description: string; noscript: string }>
   recipient: string
-  hero: Readonly<{ eyebrow: string; title: string; opening: string }>
+  hero: Readonly<{ eyebrow: string; title: string; opening: string; continueLabel: string }>
   intent: Readonly<{ eyebrow: string; title: string; body: string }>
   reasonSection: Readonly<{ eyebrow: string; title: string }>
   reasons: readonly [Reason, Reason, Reason]
@@ -332,12 +340,14 @@ export type ConfessionDraft = Omit<ConfessionContent, 'reasons'> & {
 
 export function validateConfession(content: ConfessionDraft): string[] {
   const fields: ReadonlyArray<readonly [string, string]> = [
-    ['meta.title', content.meta.title],
-    ['meta.description', content.meta.description],
+    ['shell.title', content.shell.title],
+    ['shell.description', content.shell.description],
+    ['shell.noscript', content.shell.noscript],
     ['recipient', content.recipient],
     ['hero.eyebrow', content.hero.eyebrow],
     ['hero.title', content.hero.title],
     ['hero.opening', content.hero.opening],
+    ['hero.continueLabel', content.hero.continueLabel],
     ['intent.eyebrow', content.intent.eyebrow],
     ['intent.title', content.intent.title],
     ['intent.body', content.intent.body],
@@ -374,15 +384,17 @@ export function validateConfession(content: ConfessionDraft): string[] {
 }
 
 export const confession = {
-  meta: {
+  shell: {
     title: '想把喜欢，安静地说给你听',
     description: '一封真诚、克制，也不催促答案的信。',
+    noscript: '请启用 JavaScript 阅读这封信；页面不会收集或发送你的任何信息。',
   },
   recipient: '给你',
   hero: {
     eyebrow: '第一次，我想认真说出喜欢',
     title: '想把喜欢，安静地说给你听',
     opening: '不预设我们的以后，也不催促一个答案。只是想诚实地告诉你：我想更认真地认识你。',
+    continueLabel: '继续阅读',
   },
   intent: {
     eyebrow: '关于这份喜欢',
@@ -438,7 +450,9 @@ npm test -- src/content/confession.test.ts
 npm run typecheck
 ```
 
-Expected: two tests pass and TypeScript exits with code 0.
+Expected: all content-validation tests pass and TypeScript exits with code 0; after the shell follow-up below, the Vite transform tests also pass.
+
+The final shell-content RED/GREEN cycle extends this step: first add a failing `vite-config.test.ts` assertion that locates the configured `confession-shell-html` plugin, passes hostile `<`, `>`, `&`, quote, and apostrophe fixture values through `transformIndexHtml`, and expects escaped title, description, and `noscript` output. Then implement `confessionShellHtml(confession.shell)`, replace visible `index.html` fallbacks with the documented comment/empty placeholders, and rerun both Vite and content-validation tests to GREEN. The transform must throw if any expected placeholder is missing.
 
 - [ ] **Step 6: Commit the typed frontend foundation**
 
@@ -463,7 +477,7 @@ git commit -m "feat: add typed confession content foundation"
 
 **Interfaces:**
 - Consumes: `ConfessionContent`, `Reason`, and `confession` from Task 2.
-- Produces: `applyMetadata(meta)`, five presentational components, and a semantic `App` with no forms or response controls.
+- Produces: `applyMetadata(shell)`, five presentational components, and a semantic `App` with no forms or response controls. Hero receives `continueLabel` through props; no presentational component owns user-facing copy.
 
 The following is an excerpt of the existing Task 2 content contract and fixture, provided only as Task 3 integration context. Do not create a second `ConfessionContent` type or `confession` fixture in this task:
 
@@ -519,20 +533,44 @@ describe('App', () => {
     expect(screen.getByText(confession.recipient)).toBeVisible()
 
     const main = screen.getByRole('main')
+    const intentHeading = within(main).getByRole('heading', { name: confession.intent.title })
+    const intentBody = within(main).getByText(confession.intent.body)
+    expect(intentHeading).toBeVisible()
+    expect(intentBody).toBeVisible()
+
+    const firstReasonHeading = within(main).getByRole('heading', {
+      name: confession.reasons[0].title,
+    })
     for (const reason of confession.reasons) {
       expect(within(main).getByRole('heading', { name: reason.title })).toBeVisible()
       expect(within(main).getByText(reason.body)).toBeVisible()
     }
 
-    expect(screen.getByRole('contentinfo')).toHaveTextContent(confession.closing.responseHint)
-    expect(screen.getByRole('contentinfo')).toHaveTextContent(confession.closing.signature)
+    const invitationHeading = within(main).getByRole('heading', {
+      name: confession.invitation.title,
+    })
+    const invitationBody = within(main).getByText(confession.invitation.body)
+    const closing = screen.getByRole('contentinfo')
+    const closingResponse = within(closing).getByText(confession.closing.responseHint)
+    expect(invitationHeading).toBeVisible()
+    expect(invitationBody).toBeVisible()
+    expect(closing).toHaveTextContent(confession.closing.responseHint)
+    expect(closing).toHaveTextContent(confession.closing.signature)
+
+    expect(intentHeading.compareDocumentPosition(firstReasonHeading)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
+    expect(
+      within(main).getByText(confession.reasons[2].body).compareDocumentPosition(invitationHeading),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(invitationBody.compareDocumentPosition(closingResponse)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 
   it('is read-only and only offers an in-page continue link', () => {
     render(<App content={confession} />)
     expect(document.querySelector('form')).not.toBeInTheDocument()
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '继续阅读' })).toHaveAttribute('href', '#letter')
+    expect(screen.getByRole('link', { name: confession.hero.continueLabel })).toHaveAttribute('href', '#letter')
   })
 })
 ```
@@ -571,9 +609,10 @@ type HeroProps = Readonly<{
   eyebrow: string
   title: string
   opening: string
+  continueLabel: string
 }>
 
-export function Hero({ recipient, eyebrow, title, opening }: HeroProps) {
+export function Hero({ recipient, eyebrow, title, opening, continueLabel }: HeroProps) {
   return (
     <header className="hero">
       <div className="hero__orb" aria-hidden="true" />
@@ -583,7 +622,7 @@ export function Hero({ recipient, eyebrow, title, opening }: HeroProps) {
         <h1>{title}</h1>
         <span className="hero__rule" aria-hidden="true" />
         <p className="hero__opening">{opening}</p>
-        <a className="hero__continue" href="#letter">继续阅读</a>
+        <a className="hero__continue" href="#letter">{continueLabel}</a>
       </div>
     </header>
   )
@@ -727,7 +766,7 @@ if (errors.length > 0) {
   throw new Error(`Invalid confession content: ${errors.join('; ')}`)
 }
 
-applyMetadata(confession.meta)
+applyMetadata(confession.shell)
 
 const root = document.getElementById('root')
 if (!root) {
@@ -767,10 +806,13 @@ git commit -m "feat: render semantic read-only confession page"
 
 **Files:**
 - Modify: `frontend/src/styles/global.css`
+- Create: `frontend/src/styles/global.test.ts`
 
 **Interfaces:**
 - Consumes: the class names and semantic structure from Task 3.
-- Produces: the approved navy, warm-white, muted-rose responsive design with reduced-motion behavior.
+- Produces: the approved navy, warm-white, muted-rose responsive design with reduced-motion behavior, plus a regression test that reads the real CSS and calculates token contrast against `--warm-white`.
+
+Before changing the two text tokens, add and run the contrast test to capture RED against the previous muted/rose values (about 4.21:1 and 4.05:1). Then apply the AA-compliant values in the snippet below and rerun to GREEN (both at least 4.5:1).
 
 - [ ] **Step 1: Add the complete visual system**
 
@@ -787,8 +829,8 @@ Replace `frontend/src/styles/global.css` with:
   --navy-700: #29364c;
   --warm-white: #fbfaf7;
   --ink: #303b39;
-  --muted: #737a77;
-  --rose: #a06f68;
+  --muted: #6d7471;
+  --rose: #986660;
   --line: #dedbd5;
   --serif: Georgia, "Songti SC", "STSong", "SimSun", serif;
 }

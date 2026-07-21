@@ -3,9 +3,10 @@ type HeroProps = Readonly<{
   eyebrow: string
   title: string
   opening: string
+  continueLabel: string
 }>
 
-export function Hero({ recipient, eyebrow, title, opening }: HeroProps) {
+export function Hero({ recipient, eyebrow, title, opening, continueLabel }: HeroProps) {
   return (
     <header className="hero">
       <div className="hero__orb" aria-hidden="true" />
@@ -15,7 +16,7 @@ export function Hero({ recipient, eyebrow, title, opening }: HeroProps) {
         <h1>{title}</h1>
         <span className="hero__rule" aria-hidden="true" />
         <p className="hero__opening">{opening}</p>
-        <a className="hero__continue" href="#letter">继续阅读</a>
+        <a className="hero__continue" href="#letter">{continueLabel}</a>
       </div>
     </header>
   )

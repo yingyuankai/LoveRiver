@@ -9,9 +9,9 @@ export type Reason = Readonly<{
 }>
 
 export type ConfessionContent = Readonly<{
-  meta: Readonly<{ title: string; description: string }>
+  shell: Readonly<{ title: string; description: string; noscript: string }>
   recipient: string
-  hero: Readonly<{ eyebrow: string; title: string; opening: string }>
+  hero: Readonly<{ eyebrow: string; title: string; opening: string; continueLabel: string }>
   intent: Readonly<{ eyebrow: string; title: string; body: string }>
   reasonSection: Readonly<{ eyebrow: string; title: string }>
   reasons: readonly [Reason, Reason, Reason]
@@ -25,12 +25,14 @@ export type ConfessionDraft = Omit<ConfessionContent, 'reasons'> & {
 
 export function validateConfession(content: ConfessionDraft): string[] {
   const fields: ReadonlyArray<readonly [string, string]> = [
-    ['meta.title', content.meta.title],
-    ['meta.description', content.meta.description],
+    ['shell.title', content.shell.title],
+    ['shell.description', content.shell.description],
+    ['shell.noscript', content.shell.noscript],
     ['recipient', content.recipient],
     ['hero.eyebrow', content.hero.eyebrow],
     ['hero.title', content.hero.title],
     ['hero.opening', content.hero.opening],
+    ['hero.continueLabel', content.hero.continueLabel],
     ['intent.eyebrow', content.intent.eyebrow],
     ['intent.title', content.intent.title],
     ['intent.body', content.intent.body],
@@ -67,15 +69,17 @@ export function validateConfession(content: ConfessionDraft): string[] {
 }
 
 export const confession = {
-  meta: {
+  shell: {
     title: '想把喜欢，安静地说给你听',
     description: '一封真诚、克制，也不催促答案的信。',
+    noscript: '请启用 JavaScript 阅读这封信；页面不会收集或发送你的任何信息。',
   },
   recipient: '给你',
   hero: {
     eyebrow: '第一次，我想认真说出喜欢',
     title: '想把喜欢，安静地说给你听',
     opening: '不预设我们的以后，也不催促一个答案。只是想诚实地告诉你：我想更认真地认识你。',
+    continueLabel: '继续阅读',
   },
   intent: {
     eyebrow: '关于这份喜欢',

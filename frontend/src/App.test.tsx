@@ -10,20 +10,68 @@ describe('App', () => {
     expect(screen.getByText(confession.recipient)).toBeVisible()
 
     const main = screen.getByRole('main')
+    const intentHeading = within(main).getByRole('heading', { name: confession.intent.title })
+    const intentBody = within(main).getByText(confession.intent.body)
+    expect(intentHeading).toBeVisible()
+    expect(intentBody).toBeVisible()
+
+    const firstReasonHeading = within(main).getByRole('heading', {
+      name: confession.reasons[0].title,
+    })
     for (const reason of confession.reasons) {
       expect(within(main).getByRole('heading', { name: reason.title })).toBeVisible()
       expect(within(main).getByText(reason.body)).toBeVisible()
     }
 
-    expect(screen.getByRole('contentinfo')).toHaveTextContent(confession.closing.responseHint)
-    expect(screen.getByRole('contentinfo')).toHaveTextContent(confession.closing.signature)
+    const invitationHeading = within(main).getByRole('heading', {
+      name: confession.invitation.title,
+    })
+    const invitationBody = within(main).getByText(confession.invitation.body)
+    expect(invitationHeading).toBeVisible()
+    expect(invitationBody).toBeVisible()
+
+    const closing = screen.getByRole('contentinfo')
+    const closingResponse = within(closing).getByText(confession.closing.responseHint)
+    expect(closingResponse).toBeVisible()
+    expect(closing).toHaveTextContent(confession.closing.signature)
+
+    expect(intentHeading.compareDocumentPosition(firstReasonHeading)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
+    expect(intentBody.compareDocumentPosition(firstReasonHeading)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
+    const lastReasonBody = within(main).getByText(confession.reasons[2].body)
+    expect(lastReasonBody.compareDocumentPosition(invitationHeading)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
+    expect(invitationBody.compareDocumentPosition(closingResponse)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
   })
 
   it('is read-only and only offers an in-page continue link', () => {
     render(<App content={confession} />)
     expect(document.querySelector('form')).not.toBeInTheDocument()
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '继续阅读' })).toHaveAttribute('href', '#letter')
+    expect(screen.getByRole('link', { name: confession.hero.continueLabel })).toHaveAttribute(
+      'href',
+      '#letter',
+    )
+  })
+
+  it('renders the continue link label from the content configuration', () => {
+    const content = {
+      ...confession,
+      hero: { ...confession.hero, continueLabel: '从配置继续' },
+    }
+
+    render(<App content={content} />)
+
+    expect(screen.getByRole('link', { name: content.hero.continueLabel })).toHaveAttribute(
+      'href',
+      '#letter',
+    )
   })
 
   it('renders reason section headings from its content configuration', () => {
