@@ -465,6 +465,24 @@ git commit -m "feat: add typed confession content foundation"
 - Consumes: `ConfessionContent`, `Reason`, and `confession` from Task 2.
 - Produces: `applyMetadata(meta)`, five presentational components, and a semantic `App` with no forms or response controls.
 
+The following is an excerpt of the existing Task 2 content contract and fixture, provided only as Task 3 integration context. Do not create a second `ConfessionContent` type or `confession` fixture in this task:
+
+```ts
+export type ConfessionContent = Readonly<{
+  reasonSection: Readonly<{ eyebrow: string; title: string }>
+  reasons: readonly [Reason, Reason, Reason]
+}>
+
+export const confession = {
+  reasonSection: {
+    eyebrow: '真实、简单，也不预设以后',
+    title: '我想说的三件小事',
+  },
+} as const satisfies Pick<ConfessionContent, 'reasonSection'>
+```
+
+Pass these strings from `content.reasonSection` to `ReasonList`; do not hard-code either section heading in a presentational component.
+
 - [ ] **Step 1: Write failing metadata and page tests**
 
 Create `frontend/src/lib/applyMetadata.test.ts`:
